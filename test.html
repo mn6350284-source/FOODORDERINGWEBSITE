@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Foodie - Test Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-box {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+        h1 { color: #F2BD12; }
+        button {
+            background: #F2BD12;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #212121; }
+        #console-output {
+            background: #1e1e1e;
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: monospace;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>🍔 Foodie - Diagnostic Test Page</h1>
+    
+    <div class="test-box">
+        <h2>Test Results:</h2>
+        <div id="test-results">
+            <p class="info">⏳ Running tests...</p>
+        </div>
+    </div>
+    
+    <div class="test-box">
+        <h2>Actions:</h2>
+        <button onclick="testSupabase()">Test Supabase Connection</button>
+        <button onclick="testProducts()">Test Load Products</button>
+        <button onclick="testAuth()">Test Authentication</button>
+        <button onclick="location.href='Index.html'">Go to Main Site</button>
+    </div>
+    
+    <div class="test-box">
+        <h2>Console Output:</h2>
+        <div id="console-output"></div>
+    </div>
+
+    <!-- Supabase CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <script>
+        // Capture console logs
+        const consoleOutput = document.getElementById('console-output');
+        const originalLog = console.log;
+        const originalError = console.error;
+        
+        function addToConsole(message, type = 'log') {
+            const color = type === 'error' ? '#ff4444' : '#00ff00';
+            consoleOutput.innerHTML += `<div style="color: ${color}">${message}</div>`;
+            consoleOutput.scrollTop = consoleOutput.scrollHeight;
+        }
+        
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            addToConsole(args.join(' '), 'log');
+        };
+        
+        console.error = function(...args) {
+            originalError.apply(console, args);
+            addToConsole('ERROR: ' + args.join(' '), 'error');
+        };
+        
+        // Test results container
+        const resultsDiv = document.getElementById('test-results');
+        
+        function addResult(message, type = 'info') {
+            const p = document.createElement('p');
+            p.className = type;
+            p.innerHTML = message;
+            resultsDiv.appendChild(p);
+        }
+        
+        // Initialize Supabase
+        const SUPABASE_URL = 'https://wwathrzglxwpevzcqqnx.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3YXRocnpnbHh3cGV2emNxcW54Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU5NzI2ODAsImV4cCI6MjA5MTU0ODY4MH0.BPR1l23hFlYTjDb2_0hpeI-1EjZS-CmujxQ3fAtKS78';
+        
+        let supabase;
+        
+        // Run tests on load
+        window.addEventListener('load', async () => {
+            resultsDiv.innerHTML = '';
+            
+            // Test 1: Check if Supabase loaded
+            console.log('Test 1: Checking Supabase CDN...');
+            if (typeof window.supabase !== 'undefined') {
+                addResult('✅ Test 1: Supabase CDN loaded successfully', 'success');
+                console.log('✅ Supabase CDN loaded');
+            } else {
+                addResult('❌ Test 1: Supabase CDN failed to load', 'error');
+                console.error('❌ Supabase CDN not loaded');
+                return;
+            }
+            
+            // Test 2: Initialize Supabase client
+            console.log('Test 2: Initializing Supabase client...');
+            try {
+                supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                addResult('✅ Test 2: Supabase client initialized', 'success');
+                console.log('✅ Supabase client created');
+            } catch (error) {
+                addResult('❌ Test 2: Failed to initialize client - ' + error.message, 'error');
+                console.error('❌ Client init error:', error);
+                return;
+            }
+            
+            // Test 3: Test database connection
+            console.log('Test 3: Testing database connection...');
+            try {
+                const { data, error } = await supabase.from('products').select('count');
+                if (error) throw error;
+                addResult('✅ Test 3: Database connection successful', 'success');
+                console.log('✅ Database connected');
+            } catch (error) {
+                addResult('❌ Test 3: Database connection failed - ' + error.message, 'error');
+                console.error('❌ Database error:', error);
+            }
+            
+            // Test 4: Check auth session
+            console.log('Test 4: Checking auth session...');
+            try {
+                const { data: { session }, error } = await supabase.auth.getSession();
+                if (error) throw error;
+                if (session) {
+                    addResult('✅ Test 4: User logged in - ' + session.user.email, 'success');
+                    console.log('✅ User session found:', session.user.email);
+                } else {
+                    addResult('ℹ️ Test 4: No active session (not logged in)', 'info');
+                    console.log('ℹ️ No active session');
+                }
+            } catch (error) {
+                addResult('❌ Test 4: Auth check failed - ' + error.message, 'error');
+                console.error('❌ Auth error:', error);
+            }
+            
+            console.log('All tests completed!');
+        });
+        
+        // Manual test functions
+        async function testSupabase() {
+            console.log('Manual test: Supabase connection...');
+            try {
+                const { data, error } = await supabase.from('products').select('count');
+                if (error) throw error;
+                alert('✅ Supabase connection successful!');
+                console.log('✅ Connection test passed');
+            } catch (error) {
+                alert('❌ Connection failed: ' + error.message);
+                console.error('❌ Connection test failed:', error);
+            }
+        }
+        
+        async function testProducts() {
+            console.log('Manual test: Loading products...');
+            try {
+                const { data, error } = await supabase.from('products').select('*');
+                if (error) throw error;
+                alert(`✅ Loaded ${data.length} products!\n\nFirst product: ${data[0]?.name || 'None'}`);
+                console.log('✅ Products loaded:', data.length);
+                console.log('Products:', data);
+            } catch (error) {
+                alert('❌ Failed to load products: ' + error.message);
+                console.error('❌ Products test failed:', error);
+            }
+        }
+        
+        async function testAuth() {
+            console.log('Manual test: Authentication...');
+            const email = prompt('Enter email (or cancel to skip):');
+            if (!email) return;
+            
+            const password = prompt('Enter password:');
+            if (!password) return;
+            
+            try {
+                const { data, error } = await supabase.auth.signInWithPassword({
+                    email: email,
+                    password: password
+                });
+                if (error) throw error;
+                alert('✅ Login successful!\n\nUser: ' + data.user.email);
+                console.log('✅ Login successful:', data.user.email);
+                location.reload();
+            } catch (error) {
+                alert('❌ Login failed: ' + error.message);
+                console.error('❌ Login test failed:', error);
+            }
+        }
+    </script>
+</body>
+</html>
